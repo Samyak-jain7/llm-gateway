@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - LOG_LEVEL=info
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - REDIS_URL=redis://redis:6379/0
+      - SEMANTIC_CACHE_ENABLED=true
+      - SEMANTIC_CACHE_THRESHOLD=0.92
+      - RATE_LIMIT_REQUESTS=100
+      - RATE_LIMIT_WINDOW_SECONDS=60
+      - DEFAULT_ROUTING=openai=gpt-4o-mini,anthropic=claude-3-haiku-20240207
+      - API_KEYS=${API_KEYS:-sk-test-key-1,sk-test-key-2}
+      - CORS_ORIGINS=*
+      - STORAGE_PATH=/data/gateway_data.json
+    volumes:
+      - ./data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:
